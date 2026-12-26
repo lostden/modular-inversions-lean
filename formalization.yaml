@@ -37,7 +37,9 @@ sources:
   - title: "A vertex congruence for modular inversions"
     authors: ["Manas Agarwal"]
     type: original-proof
-    location: "README.md in this repository, Proof and Additional statements"
+    id: "https://doi.org/10.5281/zenodo.25671136"
+    location: "Zenodo, version 1.1, Theorem 1 and Propositions 4 and 5"
+    license: "CC-BY-4.0"
     relationship: other
     note: "Informal account of the proofs in Solution.lean. No claim of priority or peer review."
 

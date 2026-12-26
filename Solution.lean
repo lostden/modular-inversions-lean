@@ -17,21 +17,23 @@ public import Mathlib.Tactic.Positivity
 public import Std
 
 /-!
-# A vertex congruence for modular inversions
-Manas Agarwal, with assistance from OpenAI Codex. December 2026.
+A vertex congruence for modular inversions
+Manas Agarwal with OpenAI Codex, December 2026
 
-Khan, Shparlinski and Yankov, arXiv:0711.4100, Conjecture 18.
+I used OpenAI Codex to develop the argument, write the Lean proofs and
+run the checks. The main theorem, ModularHulls.conjecture18, proves
+Conjecture 18 of Khan, Shparlinski and Yankov.
 https://arxiv.org/pdf/0711.4100#page=27
 
-Lean 4.35.0 and Mathlib v4.35.0. No proof placeholders are used.
-Check with lake env lean Solution.lean in a matching Mathlib project.
+To check this file with Lean 4.35.0 and Mathlib v4.35.0, run
+lake env lean Solution.lean
 -/
 
 @[expose] public section
 
 /-!
-The exceptional congruence can occur only at a divisor of some x² + 1.
-This file handles the arithmetic side, using Mathlib's positive divisors.
+I write tau(m) for the number of positive divisors of m. Its parity tells
+me which residue to expect for the vertex count modulo four.
 -/
 
 namespace ModularHulls
@@ -41,7 +43,7 @@ def tau (m : ℕ) : ℕ := m.divisors.card
 theorem tau_pos {m : ℕ} (hm : m ≠ 0) : 0 < tau m :=
   Finset.card_pos.mpr ⟨m, Nat.mem_divisors_self _ hm⟩
 
-/-- If the number of divisors is odd, every prime exponent is even. -/
+/-- A positive integer with an odd number of divisors is a square. -/
 theorem square_of_odd_tau {m : ℕ} (hm : m ≠ 0) (h : tau m % 2 = 1) :
     ∃ x : ℕ, m = x * x := by
   change IsSquare m
@@ -60,7 +62,7 @@ theorem square_of_odd_tau {m : ℕ} (hm : m ≠ 0) (h : tau m % 2 = 1) :
   · rw [Nat.factorization_eq_zero_of_not_dvd hd]
     exact ⟨0, rfl⟩
 
-/-- The right side of the conjecture is two except at shifted squares. -/
+/-- If n − 1 is not a square, the right side is 2 modulo 4. -/
 theorem rhs_two {n : ℕ} (hn : 3 ≤ n) (h : ¬ ∃ x : ℕ, n = x * x + 1) :
     2 * (tau (n-1) - 1) % 4 = 2 := by
   have hp : n - 1 ≠ 0 := by omega
@@ -74,13 +76,10 @@ theorem rhs_two {n : ℕ} (hn : 3 ≤ n) (h : ¬ ∃ x : ℕ, n = x * x + 1) :
 end ModularHulls
 
 /-!
-# Counting vertices of the modular inversion graph modulo four
-
-We take the extreme points of the actual real convex hull. Transposition
-and reflection across the other diagonal preserve that set. If no integer
-has square congruent to minus one, then the latter diagonal is empty.
-The two ends of the first diagonal are vertices. Every other vertex lies
-in a four-element orbit.
+I count vertices by reflecting the graph across a = b and a + b = n.
+For n ≥ 3, the only vertices on a = b are (1, 1) and (n − 1, n − 1).
+Away from both lines, the reflections group the vertices into sets of four.
+That leaves the vertices on a + b = n to count.
 -/
 
 
@@ -88,15 +87,15 @@ namespace ModularHulls
 
 open Set
 
-/-- The graph of inversion on the reduced residues, embedded in the real plane. -/
+/-- The points (a, b) with 1 ≤ a, b < n and ab ≡ 1 modulo n, viewed in the real plane. -/
 def G (n : ℕ) : Set (ℝ × ℝ) :=
   {z | ∃ a b : ℕ, 0 < a ∧ a < n ∧ 0 < b ∧ b < n ∧ a * b % n = 1 ∧ z = ((a : ℝ), (b : ℝ))}
 
-/-- The vertices, including the two endpoints when the hull is a segment. -/
+/-- I take the extreme points of the convex hull, including both endpoints of a segment. -/
 def vertices (n : ℕ) : Set (ℝ × ℝ) :=
   (convexHull ℝ (G n)).extremePoints ℝ
 
-/-- Number of vertices. -/
+/-- The number of vertices of the convex hull. -/
 noncomputable def v (n : ℕ) : ℕ := (vertices n).ncard
 
 theorem vertices_finite (n : ℕ) : (vertices n).Finite := by
@@ -107,7 +106,7 @@ theorem vertices_finite (n : ℕ) : (vertices n).Finite := by
     exact ⟨(a, b), ⟨ha, hb⟩, rfl⟩
   exact h.subset extremePoints_convexHull_subset
 
-/-- An affine involution preserving the graph preserves every vertex. -/
+/-- An affine involution that preserves the graph sends vertices to vertices. -/
 private theorem affine_vertex {n : ℕ} {f : ℝ × ℝ → ℝ × ℝ}
     (inv : Function.Involutive f) (stable : MapsTo f (G n) (G n))
     (aff : ∀ x y : ℝ × ℝ, ∀ a b : ℝ, a + b = 1 →
@@ -270,11 +269,11 @@ private theorem split_count {V : Set (ℝ × ℝ)} (hf : V.Finite)
       rw [Set.ncard_union_eq hd hw (hw.image f), Set.ncard_image_of_injective _ hi.injective]
     _ = _ := (two_mul W.ncard).symm
 
-/-- Vertices on the anti-diagonal strictly above the first diagonal. -/
+/-- The vertices on a + b = n with a < b. -/
 def axisVertices (n : ℕ) : Set (ℝ × ℝ) :=
   {z ∈ vertices n | z.1 < z.2 ∧ z.1 + z.2 = n}
 
-/-- Count one representative for each orbit on the two axes. -/
+/-- Each vertex on a + b = n with a < b contributes two vertices when I include its reflection. -/
 theorem v_mod_axis {n : ℕ} (hn : 3 ≤ n) :
     v n % 4 = (2 + 2 * (axisVertices n).ncard) % 4 := by
   let D := {z ∈ vertices n | z.1 = z.2}
@@ -338,8 +337,7 @@ theorem v_mod_axis {n : ℕ} (hn : 3 ≤ n) :
   rw [he, Set.ncard_union_eq hdj hd ho, hcard, hoct, hU, Set.ncard_union_eq hdis ha hr, huct]
   omega
 
-/-- Excluding a square root of minus one forces two diagonal vertices
-and a multiple of four other vertices. -/
+/-- If −1 has no square root modulo n, the number of vertices is 2 modulo 4. -/
 theorem vertex_mod_four {n : ℕ} (hn : 3 ≤ n) (hno : ¬ ∃ x : ℕ, n ∣ x * x + 1) :
     v n % 4 = 2 := by
   have h : axisVertices n = ∅ := Set.eq_empty_of_forall_notMem
@@ -350,16 +348,15 @@ theorem vertex_mod_four {n : ℕ} (hn : 3 ≤ n) (hno : ¬ ∃ x : ℕ, n ∣ x 
 end ModularHulls
 
 /-!
-# An elementary sieve for moduli admitting a square root of −1
+I now bound the density of the moduli n for which −1 has a square root.
+No prime congruent to 3 modulo 4 can divide such an n.
 
-For an odd modulus m, every reduced residue class contains a number congruent
-to 3 modulo 4 in the first four blocks of length m. Such a number must have a
-prime divisor p congruent to 3 modulo 4 with p not dividing m. Counting these
-multiples gives a lower bound on the sum of the reciprocals of the new primes.
-Adding them to the sieve strictly decreases the surviving proportion.
-
-No prime number theorem, estimates for exponential sums, or Dirichlet theorem
-on primes in arithmetic progressions are required.
+For odd m, each reduced residue class modulo m has a representative below
+4m congruent to 3 modulo 4. This representative has a prime factor in the
+same class modulo 4, and that prime does not divide m. I count multiples
+of these primes to bound the sum of their reciprocals from below. Adding
+the primes to the sieve lets me make the surviving fraction as small as
+I like.
 -/
 
 
@@ -369,7 +366,7 @@ namespace ModularHulls
 
 namespace Sieve
 
-/-- Each integer congruent to 3 modulo 4 has a prime factor in the same class. -/
+/-- Every natural number congruent to 3 modulo 4 has a prime factor congruent to 3 modulo 4. -/
 private theorem factor_three (n : ℕ) (h : n % 4 = 3) :
     ∃ p : ℕ, p.Prime ∧ p % 4 = 3 ∧ p ∣ n := by
   induction n using Nat.strong_induction_on with
@@ -397,7 +394,7 @@ private theorem factor_three (n : ℕ) (h : n % 4 = 3) :
     · obtain ⟨p, hpp, h3, hd⟩ := ih b hb h2
       exact ⟨p, hpp, h3, he ▸ dvd_mul_of_dvd_right hd a⟩
 
-/-- Choose the representative congruent to 3 modulo 4. -/
+/-- For odd m, one of a, a + m, a + 2m and a + 3m is 3 modulo 4. -/
 private theorem lift_three {m a : ℕ} (hm : m.Coprime 2) (ha : a < m) :
     ∃ i : ℕ, a + i * m < 4 * m ∧ (a + i * m) % 4 = 3 := by
   have hm' := Nat.odd_iff.mp (Nat.coprime_two_right.mp hm)
@@ -420,7 +417,7 @@ private theorem fresh_spec {m p : ℕ} (hp : p ∈ fresh m) :
     p.Prime ∧ p % 4 = 3 ∧ ¬p ∣ m :=
   (mem_filter.mp hp).2
 
-/-- Count multiples in 1,...,4m, then reduce them modulo m to cover the units. -/
+/-- I count multiples from 1 to 4m and reduce them modulo m to cover every unit. -/
 private theorem cover_units (m : ℕ) (hm : m.Coprime 2) :
     m.totient ≤ ∑ p ∈ fresh m, (4 * m) / p := by
   let block (p : ℕ) := ((Ioc 0 (4 * m)).filter (fun k => p ∣ k)).image (fun k => k % m)
@@ -444,7 +441,7 @@ private theorem cover_units (m : ℕ) (hm : m.Coprime 2) :
   rw [← Nat.Ioc_filter_dvd_card_eq_div]
   exact card_image_le
 
-/-- The moduli used for sieving are odd and coprime to every integer of interest. -/
+/-- I use odd sieve moduli coprime to every divisor of every x² + 1. -/
 private def Good (m : ℕ) : Prop :=
   m.Coprime 2 ∧ ∀ n x : ℕ, n ∣ x * x + 1 → m.Coprime n
 
@@ -517,8 +514,8 @@ private theorem ratio_step (m : ℕ) (s : Finset ℕ)
     field_simp
     nlinarith
 
-/-- No positive lower bound on the proportions of surviving residue classes
-can persist. Otherwise every extension would reduce the ratio by a fixed amount. -/
+/-- If the surviving fraction had a positive lower bound, each step would cut it
+by at least a fixed positive amount. -/
 private theorem small_ratio (ε : ℝ) (he : 0 < ε) :
     ∃ m, Good m ∧ ratio m < ε := by
   by_contra h
@@ -575,7 +572,7 @@ end Sieve
 
 open Sieve
 
-/-- Any family of divisors of values of x² + 1 has natural density zero. -/
+/-- Any set of moduli that divide some x² + 1 has natural density zero. -/
 theorem density_zero (bad : ℕ → Prop) [DecidablePred bad]
     (cover : ∀ n, bad n → ∃ x : ℕ, n ∣ x * x + 1) :
     Tendsto (fun N : ℕ => (((range N).filter bad).card : ℝ) / N) atTop (nhds 0) := by
@@ -588,22 +585,21 @@ theorem density_zero (bad : ℕ → Prop) [DecidablePred bad]
 end ModularHulls
 
 /-!
-Khan, Shparlinski and Yankov, "On the Convex Closure of the Graph of
-Modular Inversions", arXiv:0711.4100, Conjecture 18. The variable n starts
-at 2 as in the paper. Counts are over the half-open interval [0, N).
+I follow Khan, Shparlinski and Yankov in starting at n = 2. I count the
+exceptions below N and divide by N.
 -/
 
 namespace ModularHulls
 open Filter Finset
 
-/-- A modulus where the proposed congruence modulo four fails. -/
+/-- An exception is a modulus n ≥ 2 where the proposed congruence fails. -/
 def exception (n : ℕ) : Prop :=
   2 ≤ n ∧ v n % 4 ≠ (2 * (tau (n - 1) - 1)) % 4
 
 noncomputable instance : DecidablePred exception :=
   fun n => Classical.propDecidable (exception n)
 
-/-- The geometric and arithmetic possibilities have a common necessary condition. -/
+/-- Every exception divides x² + 1 for some x. -/
 theorem exception_dvd (n : ℕ) (h : exception n) : ∃ x : ℕ, n ∣ x * x + 1 := by
   obtain ⟨hn, hne⟩ := h
   by_cases h2 : n = 2
@@ -616,7 +612,7 @@ theorem exception_dvd (n : ℕ) (h : exception n) : ∃ x : ℕ, n ∣ x * x + 1
     exact hno ⟨x, hx ▸ dvd_rfl⟩
   exact hne ((vertex_mod_four hn' hno).trans (rhs_two hn' hsq).symm)
 
-/-- The exceptional set has natural density zero, unconditionally. -/
+/-- Conjecture 18 states that the proportion of exceptions tends to zero. -/
 theorem conjecture18 :
     Tendsto (fun N : ℕ => (((range N).filter exception).card : ℝ) / N)
       atTop (nhds 0) :=
@@ -626,9 +622,9 @@ theorem conjecture18 :
 end ModularHulls
 
 /-!
-A finite certificate for the unique maximizer of b-a at n = 294002.
-The proof uses ordinary kernel reduction, without a native evaluation axiom.
-It makes no assumptions about hulls or asymptotic estimates.
+For n = 294002, I put x = a and y = n − b. Maximizing b − a amounts
+to minimizing x + y. I show that the only positive pair with x + y ≤ 3910
+and n dividing xy + 1 is (1955, 1955). Lean's kernel checks the finite table.
 -/
 
 namespace ModularHulls
@@ -698,12 +694,10 @@ theorem not_shifted_square (t : Nat) : t * t ≠ 294001 := by
 end ModularHulls
 
 /-!
-# An exceptional modulus and the shifted-square family
-
-A unique maximizer of the difference of coordinates is a vertex. When
-it lies on the anti-diagonal this determines the residue of the vertex
-count modulo four. Here we apply this both to the numerical certificate
-and to the elementary family of shifted squares.
+I use the same geometric argument for 294002 and for n = s² + 1.
+A point that uniquely maximizes b − a is a vertex. If it lies on a + b = n
+above the diagonal, every other graph point on that line above the diagonal
+lies strictly between it and its reflection.
 -/
 
 
@@ -775,8 +769,8 @@ private theorem below_tip {n : ℕ} {p z : ℝ × ℝ} (hp : p ∈ vertices n) (
         ring
   exact hl.ne (congrArg Prod.fst (hzv.2 hp.1 (swap_vertex n hp).1 hseg))
 
-/-- A unique maximizing point above the diagonal on the other axis
-forces the number of vertices to be divisible by four. -/
+/-- If the unique maximizer of b − a over the graph has a + b = n and a < b,
+the vertex count is divisible by four. -/
 theorem axis_maximizer {n p q : ℕ} (hn : 3 ≤ n) (hpos : 0 < p) (hup : p < q)
     (hs : p + q = n) (hpoint : p * q % n = 1)
     (hmax : ∀ a b : ℕ, 0 < a → b < n → a * b % n = 1 →
@@ -812,7 +806,7 @@ theorem axis_maximizer {n p q : ℕ} (hn : 3 ≤ n) (hpos : 0 < p) (hup : p < q)
       exact ⟨hv, hu, he⟩
   rw [v_mod_axis hn, hsingle, Set.ncard_singleton]
 
-/-- The certificate proves that the hull at 294002 has a multiple of four vertices. -/
+/-- At n = 294002, the vertex count is 0 modulo 4. -/
 theorem vertex_example : v 294002 % 4 = 0 :=
   axis_maximizer (p := 1955) (q := 292047) (by decide) (by decide) (by decide)
     (by decide) unique_maximizer.1 unique_maximizer.2.2
@@ -827,8 +821,7 @@ private theorem equal_factors {a b s : ℕ} (hmul : s*s ≤ a*b)
   have hd : (a : ℤ) - b ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hne)
   linarith only [hsq', hmul', sq_pos_of_ne_zero hd]
 
-/-- Every modulus one greater than a square, from 3 onwards, gives
-a multiple of four vertices. -/
+/-- For n = s² + 1 with n ≥ 3, the vertex count is 0 modulo 4. -/
 theorem vertex_shifted_square {n s : ℕ} (hn : 3 ≤ n) (hs : n = s * s + 1) :
     v n % 4 = 0 := by
   have hs2 : 2 ≤ s := by
@@ -869,10 +862,7 @@ theorem vertex_shifted_square {n s : ℕ} (hn : 3 ≤ n) (hs : n = s * s + 1) :
 end ModularHulls
 
 /-!
-# A vertex congruence for modular inversions
-
-The unconditional limit is ModularHulls.conjecture18 in Formal.Conjecture.
-This file adds the shifted-square theorem and an explicit exception.
+I finish by comparing the vertex count with the divisor count in both cases.
 -/
 
 namespace ModularHulls
@@ -890,14 +880,14 @@ theorem odd_tau_of_square {m : ℕ} (hm : m ≠ 0) (hs : IsSquare m) : Odd (tau 
   rw [even_iff_two_dvd] at he
   omega
 
-/-- Shifted squares from 3 onwards obey the conjecture, with both residues zero. -/
+/-- For n = s² + 1 with n ≥ 3, both sides are 0 modulo 4. -/
 theorem shifted_square {n s : ℕ} (hn : 3 ≤ n) (hs : n = s * s + 1) :
     v n % 4 = 0 ∧ 2 * (tau (n - 1) - 1) % 4 = 0 := by
   refine ⟨vertex_shifted_square hn hs, ?_⟩
   have ho := Nat.odd_iff.mp (odd_tau_of_square (m := n - 1) (by omega) ⟨s, by omega⟩)
   omega
 
-/-- The congruence fails at 294002. This is compatible with natural density zero. -/
+/-- At n = 294002, the vertex count is 0 modulo 4 and the proposed value is 2 modulo 4. -/
 theorem explicit_exception : exception 294002 := by
   have hsq : ¬ ∃ x : ℕ, 294002 = x * x + 1 := by
     rintro ⟨x, hx⟩

@@ -2,17 +2,19 @@
 
 **Manas Agarwal, with assistance from OpenAI Codex**
 
+[Read the three-page preprint on Zenodo](https://doi.org/10.5281/zenodo.25671136) · [Download the standalone Lean file](https://zenodo.org/records/25671136/files/ModularInversions.lean?download=1)
+
 Let $G_n$ consist of the integer points $(a,b)$ with $1\le a,b<n$ and $ab\equiv 1\pmod n$. Let $v(n)$ count the extreme points of their convex hull in the real plane, and let $\tau$ count positive divisors.
 
 [Conjecture 18 of Khan, Shparlinski and Yankov](https://arxiv.org/pdf/0711.4100#page=27) predicts that for almost all $n$,
 
 $$v(n)\equiv 2(\tau(n-1)-1)\pmod 4.$$
 
-[Solution.lean](Solution.lean) proves this unconditionally. The fraction of integers in $2\le n<N$ that fail the congruence, normalized by $N$, tends to zero. The same file proves the shifted-square case and a specific exception at $294002$. No minimality claim is made.
+[Solution.lean](Solution.lean) proves this unconditionally. If $E(N)$ counts the failures with $2\le n<N$, then $E(N)/N$ tends to zero. The same file proves the shifted-square case and a specific exception at $294002$. No minimality claim is made.
 
 ## Proof
 
-Khan, Shparlinski and Yankov observed the parity of the divisor count and the connection between $4\mid v(n)$ and vertices on the line $a+b=n$. They identified the rarity of those vertices as the missing step. It suffices to bound the frequency with which that line meets the graph at all.
+Khan, Shparlinski and Yankov observed the parity of the divisor count and the connection between $4\mid v(n)$ and vertices on the line $a+b=n$. They identified the rarity of those vertices as the missing step. I use a simpler question. How often does that line contain even one point of the graph?
 
 For $n\ge3$, reflections in $a=b$ and $a+b=n$ preserve the graph and its convex hull. Exactly two vertices lie on $a=b$, the endpoints $(1,1)$ and $(n-1,n-1)$. Their midpoint is not extreme. The other diagonal has either no vertices or two opposite vertices. Off the diagonals, vertices come in orbits of size four. Thus a vertex on $a+b=n$ changes the residue of $v(n)$ from 2 to 0.
 
@@ -49,8 +51,12 @@ The three declarations in the namespace `ModularHulls` are `conjecture18`, `shif
 
 [Challenge.lean](Challenge.lean) is the separate statement file for [Comparator](https://github.com/leanprover/comparator). It deliberately leaves the three proofs as statement stubs. Building it produces three expected warnings. The proof file imports only Mathlib modules and Std, has no placeholders and does not import Challenge. [comparator.json](comparator.json) names the three corresponding declarations.
 
+## Versions
+
+In version 1.1 I revised the exposition, typesetting and the comments in the Lean source. The proof code is unchanged from the [commit submitted for verification](https://github.com/lostden/modular-inversions-lean/tree/c8c22dd3c6ffbbb577823635207fef41debefded). The [original preprint](https://doi.org/10.5281/zenodo.25670904) remains available.
+
 ## Authorship and scope
 
-Manas Agarwal selected this problem. OpenAI Codex developed the argument, wrote the formalization, ran the checks and drafted the exposition. The results have not been independently peer reviewed. This repository makes no claim of priority. See [formalization.yaml](formalization.yaml) for provenance. The Lean project is licensed under Apache-2.0.
+I chose the problem and used OpenAI Codex to develop the argument, write and check the Lean proofs, and prepare the note. The results have not been independently peer reviewed. This repository makes no claim of priority. See [formalization.yaml](formalization.yaml) for provenance. The Lean project is licensed under Apache-2.0.
 
 M. R. Khan, I. E. Shparlinski and C. L. Yankov, [On the Convex Closure of the Graph of Modular Inversions](https://doi.org/10.1080/10586458.2008.10129021), *Experimental Mathematics* **17** (2008), 91–104. Conjecture numbering follows [arXiv:0711.4100, pp. 27–28](https://arxiv.org/pdf/0711.4100#page=27).
